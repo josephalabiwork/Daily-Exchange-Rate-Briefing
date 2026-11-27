@@ -1,3 +1,6 @@
+<img width="928" height="351" alt="image" src="https://github.com/user-attachments/assets/fdd61d48-263f-499b-8ccb-f4322549436b" />
+
+
 # Daily Exchange Rate Briefing – Nigeria
 
 An automated n8n workflow that retrieves foreign exchange reference rates against the Nigerian Naira (NGN), processes the figures, and uses OpenAI to generate a formatted daily exchange-rate report delivered through Gmail.
