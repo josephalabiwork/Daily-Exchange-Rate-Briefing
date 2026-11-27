@@ -1,0 +1,150 @@
+{
+  "name": "exchange rates",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -352,
+        0
+      ],
+      "id": "d01bb3cc-da8a-4fce-b3bc-a72ae7ae8379",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://theratesapi.com/api/latest?base=NGN&symbols=USD,GBP,EUR,CAD,AED,GHS",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "720c9604-b9ae-4149-b38b-ea766594bd94",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst rates = Object.entries(data.rates).map(([currency, rate]) => {\n  const nairaValue = 1 / rate;\n\n  return {\n    currency,\n    rate: Number(nairaValue.toFixed(2)),\n    display: `1 ${currency} = ₦${nairaValue.toFixed(2)}`\n  };\n});\n\nreturn [{\n  json: {\n    date: data.date,\n    exchange_rates: rates\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        0
+      ],
+      "id": "96688e34-90cb-4561-8805-0635a09894b5",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.4",
+          "mode": "list",
+          "cachedResultName": "GPT-5.4"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a professional financial market reporter.\n\nPrepare a clean, attractive Daily Exchange Rate Briefing for Nigeria using the exchange-rate data below.\n\nDate: {{ $json.date }}\n\nExchange rates:\n{{ JSON.stringify($json.exchange_rates) }}\n\nRequirements:\n1. Show each currency as 1 USD = NGN X, 1 GBP = NGN X, etc.\n2. Display all available currencies.\n3. Format numbers with commas and two decimal places.\n4. Include the date of the rates.\n5. Add a short professional introduction.\n6. Include a disclaimer that these are reference exchange rates, not guaranteed bank or parallel-market rates.\n7. Do not invent rates or market movements.\n8. Format the report in clean HTML suitable for an email.\n\nReturn only the HTML."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        368,
+        0
+      ],
+      "id": "ca6a1bd1-ddf1-49f9-aac2-34931599af9a",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL_ADDRESS",
+        "subject": "Daily Currency Exchange Rate",
+        "message": "={{ $json.output[0].content[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        0
+      ],
+      "id": "603cc5d8-ea6c-4152-ac82-4727bdafcaff",
+      "name": "Send a message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
